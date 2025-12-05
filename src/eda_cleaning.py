@@ -1,61 +1,50 @@
-import numpy as np
 import pandas as pd
 
-
 def nettoyer_donnees(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Nettoyage complet des données :
-    - gestion des valeurs manquantes
-    - correction des fautes / connerie
-    - traitement des doublons
-    - transformation des types
-    - optimisation mémoire
-    """
-    print("\n NETTOYAGE ET MISE EN FORME")
+    print("\n=== NETTOYAGE DES DONNÉES ===")
 
-    df = df.copy()
+    avant = df.shape[0]
+    df = df.drop_duplicates()
+    apres = df.shape[0]
+    print(f"Doublons supprimés : {avant - apres}")
 
-    # renam pour avoir le même nom que le sujet
-    df = df.rename(columns={"Id": "id", "canal_recommande": "support"})
+    print("\nValeurs manquantes avant traitement :")
+    print(df.isna().sum())
 
-    # convers type numeric
-    numeric_cols = ["id", "gaming_interest_score", "insta_design_interest_score",
-                    "football_interest_score", "age"]
-    for col in numeric_cols:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
-
-    # clean campaign succes
-    df["campaign_success"] = (
-        df["campaign_success"]
-        .astype(str)
-        .str.strip()
-        .map({"True": True, "False": False})
-    )
-
-    # clean txt
-    df["support"] = df["support"].astype(str).str.strip().str.lower()
-    df["recommended_product"] = df["recommended_product"].astype(str).str.strip()
-
-    # corrige les fautes
-    df["recommended_product"].replace({"Fornite": "Fortnite", "Test": np.nan, "": np.nan}, inplace=True)
-
-    # val manquante
     df["age"] = df["age"].fillna(df["age"].median())
-    df["gaming_interest_score"] = df["gaming_interest_score"].fillna(df["gaming_interest_score"].median())
+
+    for col in ["gaming_interest_score", "insta_design_interest_score",
+                "football_interest_score"]:
+        df[col] = df[col].fillna(df[col].mean())
+
     df = df.dropna(subset=["recommended_product"])
 
-    # corrige les conneries
-    for col in ["gaming_interest_score", "insta_design_interest_score", "football_interest_score"]:
-        df[col] = df[col].clip(lower=0, upper=100)
+    df["recommended_product"] = (
+        df["recommended_product"]
+        .str.strip()
+        .str.title()
+    )
 
-    # doublon
-    df = df.drop_duplicates()
+    df["recommended_product"] = df["recommended_product"].replace({
+        "Fornite": "Fortnite",
+        "Test": None
+    })
 
-    # opti
-    df["id"] = df["id"].astype("int32")
-    df["age"] = df["age"].astype("float32")
-    df["support"] = df["support"].astype("category")
+    df = df.dropna(subset=["recommended_product"])
+
+    df["canal_recommande"] = (
+        df["canal_recommande"]
+        .str.lower()
+        .str.strip()
+    )
+
+    df["campaign_success"] = df["campaign_success"].map({"True": True, "False": False})
+
     df["recommended_product"] = df["recommended_product"].astype("category")
-    df["campaign_success"] = df["campaign_success"].astype("boolean")
+    df["canal_recommande"] = df["canal_recommande"].astype("category")
+    df["campaign_success"] = df["campaign_success"].astype("bool")
+
+    mem_after = df.memory_usage(deep=True).sum() / 1024
+    print(f"\nMémoire utilisée après nettoyage : {mem_after:.2f} Ko")
 
     return df
