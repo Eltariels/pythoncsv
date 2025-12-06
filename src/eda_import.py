@@ -19,7 +19,6 @@ def charger_donnees() -> pd.DataFrame:
     df = pd.read_csv(DATA_PATH, sep=";", dtype=DTYPES)
     return df
 
-
 def inspection_initiale(df: pd.DataFrame) -> None:
     print("\n===== INSPECTION INITIALE =====")
 
